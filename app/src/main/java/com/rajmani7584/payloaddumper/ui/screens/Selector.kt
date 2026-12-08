@@ -20,26 +20,35 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.Cancel
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.FilePresent
 import androidx.compose.material.icons.filled.Folder
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MenuItemShapes
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -55,10 +64,13 @@ import com.rajmani7584.payloaddumper.model.DataModel
 import com.rajmani7584.payloaddumper.model.ExplorerModel
 import com.rajmani7584.payloaddumper.model.FileData
 import com.rajmani7584.payloaddumper.model.PayloadType
+import com.rajmani7584.payloaddumper.model.SortBy
 import com.rajmani7584.payloaddumper.ui.components.LocalColors
 import com.rajmani7584.payloaddumper.ui.components.LocalContentColor
 import com.rajmani7584.payloaddumper.ui.components.components.IconButton
+import com.rajmani7584.payloaddumper.ui.components.components.IconButtonVariant
 import com.rajmani7584.payloaddumper.ui.components.components.Scaffold
+import com.rajmani7584.payloaddumper.ui.components.components.textfield.OutlinedTextField
 import com.rajmani7584.payloaddumper.ui.customviews.ScreenTopBar
 import java.io.File
 
@@ -82,20 +94,74 @@ fun Selector(appNavController: NavHostController) {
     val canWrite by dataModel.canWrite
     val invalidPath by dataModel.invalidPath
     val scroll = rememberScrollState(0)
+    var query by remember { mutableStateOf("") }
+    var showMore by remember { mutableStateOf(false) }
+    var sortBy by remember { mutableStateOf(SortBy.NAMEATOZ) }
+
+    val filtered = remember(query, list) {
+        if (query.isBlank()) list
+        else list.filter { it.name.contains(query, ignoreCase = true) }
+    }
 
     Scaffold(
         topBar = {
             ScreenTopBar(
-                title = stringResource(
-                    R.string.selector_header,
-                    if (isDir) stringResource(R.string.selector_director) else stringResource(
-                        R.string.payload
-                    )
-                ),
+                title = "",
+//                title = stringResource(
+//                    R.string.selector_header,
+//                    if (isDir) stringResource(R.string.selector_director) else stringResource(
+//                        R.string.payload
+//                    )
+//                ),
                 nav = true,
                 onNavClick = {
                     appNavController.popBackStack(Screens.App.route, false)
-                })
+                }) {
+                OutlinedTextField(
+                    query,
+                    onValueChange = { query = it },
+                    placeholder = { Text("Search...") },
+                    modifier = Modifier.fillMaxWidth(.9f),
+                    trailingIcon = {
+                        if (query.isNotBlank()) Icon(Icons.Default.Cancel, contentDescription = null, modifier = Modifier.clickable { query = "" })
+                    }
+                )
+                Box {
+                    IconButton(
+                        variant = IconButtonVariant.Ghost,
+                        onClick = { showMore = true }) {
+                        Icon(
+                            Icons.Default.MoreVert,
+                            contentDescription = null
+                        )
+                    }
+                    DropdownMenu(expanded = showMore, onDismissRequest = { showMore = false }) {
+                        SortBy.entries.forEach {
+                            DropdownMenuItem(
+                                selected = it == sortBy,
+                                onClick = {
+                                    sortBy = it
+                                    dataModel.sortFiles(it)
+                                    showMore = false
+                                },
+                                text = {
+                                    Text(
+                                        when (it) {
+                                            SortBy.NEWEST -> "Newest first"
+                                            SortBy.OLDEST -> "Oldest first"
+                                            SortBy.LARGEST -> "Largest first"
+                                            SortBy.SMALLEST -> "Smallest first"
+                                            SortBy.NAMEATOZ -> "Name (A - Z)"
+                                            SortBy.NAMEZTOA -> "Name (Z - A)"
+                                        }
+                                    )
+                                },
+                                shapes = MenuItemShapes(RectangleShape, CircleShape)
+                            )
+                        }
+                    }
+                }
+            }
         },
         floatingActionButton = {
             if (isDir && canWrite) {
@@ -202,8 +268,8 @@ fun Selector(appNavController: NavHostController) {
                         )
                     }
                 } else {
-                    items(list.size) {
-                        val file = list[it]
+                    items(filtered.size) {
+                        val file = filtered[it]
                         if (file is FileData.Folder) {
                             Box(modifier = fileModifier.clickable(true, onClick = {
                                 dataModel.setLastDirectory("$currentPath/${file.name}")
@@ -237,7 +303,11 @@ fun Selector(appNavController: NavHostController) {
             mainModel.setLastDirectory(currentPath)
         }
 
-        BackHandler(canGoBack, onBack = {
+        BackHandler(canGoBack || query.isNotBlank(), onBack = {
+            if (query.isNotBlank()) {
+                query = ""
+                return@BackHandler
+            }
             dataModel.setLastDirectory(File(currentPath).parentFile?.absolutePath.toString())
         })
     }

@@ -186,7 +186,7 @@ class DataModel(application: Application): AndroidViewModel(application) {
                 manifest,
                 buffer
             )
-            val timestamp = SimpleDateFormat("yyyyMMDD-hhmmss", Locale.getDefault()).format(Date())
+            val timestamp = SimpleDateFormat("yyyyMMdd-HHmmss", Locale.getDefault()).format(Date())
             _outputDirectory.value =
                 "$_baseOutputDirectory/$timestamp-${name.substring(0, minOf(12, name.length))}"
             _navEvent.send(Unit)
