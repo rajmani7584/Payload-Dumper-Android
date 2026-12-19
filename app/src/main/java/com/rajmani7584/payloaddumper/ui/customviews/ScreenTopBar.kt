@@ -15,6 +15,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.rajmani7584.payloaddumper.ui.components.AppTheme
@@ -26,7 +27,7 @@ import com.rajmani7584.payloaddumper.ui.components.components.topbar.TopBarScrol
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ScreenTopBar(modifier: Modifier = Modifier, title: String, scrollBehavior: TopBarScrollBehavior? = null, nav: Boolean = false, onNavClick: () -> Unit = {}, actions: @Composable RowScope.() -> Unit = {}) {
+fun ScreenTopBar(modifier: Modifier = Modifier, title: String, scrollBehavior: TopBarScrollBehavior? = null, nav: Boolean = false, navIcon: ImageVector = Icons.AutoMirrored.Outlined.ArrowBack, onNavClick: () -> Unit = {}, actions: @Composable RowScope.() -> Unit = {}) {
     TopBar(
         modifier = modifier,
         scrollBehavior = scrollBehavior,
@@ -44,7 +45,7 @@ fun ScreenTopBar(modifier: Modifier = Modifier, title: String, scrollBehavior: T
         ) {
             if (nav)
                 IconButton(variant = IconButtonVariant.Ghost, onClick = onNavClick) {
-                    Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = "Go Back")
+                    Icon(navIcon, contentDescription = "Go Back")
                 }
             Text(
                 title,

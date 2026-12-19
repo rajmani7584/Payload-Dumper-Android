@@ -2,6 +2,7 @@ package com.rajmani7584.payloaddumper.ui.screens
 
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalActivity
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -24,11 +25,14 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.automirrored.filled.Sort
+import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.filled.Cancel
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.FilePresent
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -46,6 +50,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusDirection
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
@@ -53,8 +60,10 @@ import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavHostController
@@ -97,45 +106,67 @@ fun Selector(appNavController: NavHostController) {
     var query by remember { mutableStateOf("") }
     var showMore by remember { mutableStateOf(false) }
     var sortBy by remember { mutableStateOf(SortBy.NAMEATOZ) }
+    var isSearching by remember { mutableStateOf(false) }
+    val searchField = remember { FocusRequester() }
+    val focusManager = LocalFocusManager.current
 
     val filtered = remember(query, list) {
         if (query.isBlank()) list
         else list.filter { it.name.contains(query, ignoreCase = true) }
     }
 
+    LaunchedEffect(isSearching) {
+        if (!isSearching) focusManager.clearFocus()
+    }
+
     Scaffold(
         topBar = {
             ScreenTopBar(
-                title = "",
-//                title = stringResource(
-//                    R.string.selector_header,
-//                    if (isDir) stringResource(R.string.selector_director) else stringResource(
-//                        R.string.payload
-//                    )
-//                ),
+                title = if (isSearching) "" else stringResource(
+                    R.string.selector_header,
+                    if (isDir) stringResource(R.string.selector_director) else stringResource(
+                        R.string.payload
+                    )
+                ),
                 nav = true,
+                navIcon = if (isSearching) Icons.Filled.Cancel else Icons.AutoMirrored.Outlined.ArrowBack,
                 onNavClick = {
+                    if (query.isNotBlank() || isSearching) {
+                        query = ""
+                        isSearching = false
+                        searchField.requestFocus(FocusDirection.Down)
+                        return@ScreenTopBar
+                    }
                     appNavController.popBackStack(Screens.App.route, false)
                 }) {
                 OutlinedTextField(
                     query,
                     onValueChange = { query = it },
                     placeholder = { Text("Search...") },
-                    modifier = Modifier.fillMaxWidth(.9f),
+                    modifier = Modifier.fillMaxWidth(if (isSearching) .9f else 0f).focusRequester(searchField),
                     trailingIcon = {
                         if (query.isNotBlank()) Icon(Icons.Default.Cancel, contentDescription = null, modifier = Modifier.clickable { query = "" })
                     }
                 )
+                IconButton(
+                    modifier = Modifier.width(if (isSearching) 0.dp else Dp.Unspecified),
+                    variant = IconButtonVariant.Ghost,
+                    onClick = { isSearching = !isSearching;searchField.requestFocus() }) {
+                    Icon(
+                        Icons.Default.Search,
+                        contentDescription = null
+                    )
+                }
                 Box {
                     IconButton(
                         variant = IconButtonVariant.Ghost,
                         onClick = { showMore = true }) {
                         Icon(
-                            Icons.Default.MoreVert,
+                            Icons.AutoMirrored.Default.Sort,
                             contentDescription = null
                         )
                     }
-                    DropdownMenu(expanded = showMore, onDismissRequest = { showMore = false }) {
+                    DropdownMenu(expanded = showMore, onDismissRequest = { showMore = false }, Modifier.padding(horizontal = 8.dp)) {
                         SortBy.entries.forEach {
                             DropdownMenuItem(
                                 selected = it == sortBy,
@@ -228,6 +259,8 @@ fun Selector(appNavController: NavHostController) {
                                     directories.subList(0, index + 1).joinToString("/")
                                         .replace("Internal Storage", externalStoragePath)
                                 )
+                                query = ""
+                                isSearching = false
                             })
                     ) {
                         Text(
@@ -273,6 +306,8 @@ fun Selector(appNavController: NavHostController) {
                         if (file is FileData.Folder) {
                             Box(modifier = fileModifier.clickable(true, onClick = {
                                 dataModel.setLastDirectory("$currentPath/${file.name}")
+                                query = ""
+                                isSearching = false
                             })) {
                                 FileButton(
                                     file,
@@ -303,9 +338,10 @@ fun Selector(appNavController: NavHostController) {
             mainModel.setLastDirectory(currentPath)
         }
 
-        BackHandler(canGoBack || query.isNotBlank(), onBack = {
-            if (query.isNotBlank()) {
+        BackHandler(canGoBack || query.isNotBlank() || isSearching, onBack = {
+            if (query.isNotBlank() || isSearching) {
                 query = ""
+                isSearching = false
                 return@BackHandler
             }
             dataModel.setLastDirectory(File(currentPath).parentFile?.absolutePath.toString())
