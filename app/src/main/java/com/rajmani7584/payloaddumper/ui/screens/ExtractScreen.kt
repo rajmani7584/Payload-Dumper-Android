@@ -73,6 +73,7 @@ import com.rajmani7584.payloaddumper.model.DataModel
 import com.rajmani7584.payloaddumper.model.PartStatus
 import com.rajmani7584.payloaddumper.model.PartitionState
 import com.rajmani7584.payloaddumper.model.PayloadState
+import com.rajmani7584.payloaddumper.model.PayloadType
 import com.rajmani7584.payloaddumper.model.SettingParam
 import com.rajmani7584.payloaddumper.model.Utils
 import com.rajmani7584.payloaddumper.ui.components.AppTheme
@@ -200,20 +201,22 @@ fun ExtractScreen(payloadState: PayloadState, appNavController: NavHostControlle
                             }
                         }
                     }
-                    if (payloadState.manifest.isHttp) {
-                        Spacer(Modifier.height(6.dp))
-                        Row(
-                            Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 12.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Icon(
-                                Icons.Default.Info,
-                                contentDescription = null,
-                                tint = AppTheme.colors.error
-                            )
-                            Text("http: Insecure connection", color = AppTheme.colors.error)
+                    if (payloadState.payloadType is PayloadType.RemotePayload) {
+                        if (payloadState.payloadType.path.startsWith("http://")) {
+                            Spacer(Modifier.height(6.dp))
+                            Row(
+                                Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 12.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Icon(
+                                    Icons.Default.Info,
+                                    contentDescription = null,
+                                    tint = AppTheme.colors.error
+                                )
+                                Text("http: Insecure connection", color = AppTheme.colors.error)
+                            }
                         }
                     }
                     Spacer(Modifier.height(12.dp))
@@ -429,7 +432,6 @@ fun ListItem(enabled: Boolean = true, partition: PartitionState, onDump: () -> U
         isVisible = sheetState,
         onDismissRequest = { sheetState = false }) {
 
-        val clipManager = LocalClipboard.current
         Column(
             Modifier
                 .fillMaxWidth()
@@ -452,55 +454,7 @@ fun ListItem(enabled: Boolean = true, partition: PartitionState, onDump: () -> U
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(stringResource(R.string.partition_details_hash))
-                Row(
-                    Modifier
-                        .fillMaxWidth()
-                        .background(
-                            Color(0xFF101010),
-                            RoundedCornerShape(6.dp)
-                        ),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Row(
-                        modifier = Modifier
-                            .weight(1f)
-                            .horizontalScroll(rememberScrollState())
-                    ) {
-                        Box {
-                            Text(
-                                hash,
-                                color = Color.White,
-                                modifier = Modifier
-                                    .padding(8.dp),
-                                fontFamily = FontFamily.Monospace
-                            )
-                        }
-                    }
-                    Spacer(Modifier.width(2.dp))
-                    var copied by remember { mutableStateOf(false) }
-                    Image(
-                        imageVector = if (copied) Icons.Default.Check else Icons.Default.ContentCopy,
-                        contentDescription = "Copy",
-                        modifier = Modifier
-                            .padding(end = 6.dp)
-                            .clickable(!copied) {
-                                CoroutineScope(Dispatchers.IO).launch {
-                                    clipManager.setClipEntry(
-                                        ClipEntry(
-                                            ClipData.newPlainText(
-                                                "hash",
-                                                AnnotatedString(hash)
-                                            )
-                                        )
-                                    )
-                                    copied = true
-                                    delay(3000)
-                                    copied = false
-                                }
-                            },
-                        colorFilter = ColorFilter.lighting(Color.Black, Color.White)
-                    )
-                }
+                HashView(hash)
             }
             partition.error?.let {
                 Spacer(Modifier.height(24.dp))
@@ -519,4 +473,59 @@ fun ListItem(enabled: Boolean = true, partition: PartitionState, onDump: () -> U
 
 fun ByteString.decodeToString(): String {
     return toByteArray().joinToString("") { "%02x".format(it) }
+}
+
+@Composable
+fun HashView(hash: String) {
+    val clipManager = LocalClipboard.current
+
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .background(
+                Color(0xFF101010),
+                RoundedCornerShape(6.dp)
+            ),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Row(
+            modifier = Modifier
+                .weight(1f)
+                .horizontalScroll(rememberScrollState())
+        ) {
+            Box {
+                Text(
+                    hash,
+                    color = Color.White,
+                    modifier = Modifier
+                        .padding(8.dp),
+                    fontFamily = FontFamily.Monospace
+                )
+            }
+        }
+        Spacer(Modifier.width(2.dp))
+        var copied by remember { mutableStateOf(false) }
+        Image(
+            imageVector = if (copied) Icons.Default.Check else Icons.Default.ContentCopy,
+            contentDescription = "Copy",
+            modifier = Modifier
+                .padding(end = 6.dp)
+                .clickable(!copied) {
+                    CoroutineScope(Dispatchers.IO).launch {
+                        clipManager.setClipEntry(
+                            ClipEntry(
+                                ClipData.newPlainText(
+                                    "hash",
+                                    AnnotatedString(hash)
+                                )
+                            )
+                        )
+                        copied = true
+                        delay(3000)
+                        copied = false
+                    }
+                },
+            colorFilter = ColorFilter.lighting(Color.Black, Color.White)
+        )
+    }
 }

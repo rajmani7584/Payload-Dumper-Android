@@ -10,8 +10,8 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.google.protobuf.ByteString
 import com.rajmani7584.payloaddumper.MainActivity
-import com.rajmani7584.payloaddumper.engine.part_manifest.PartManifestOuterClass
-import com.rajmani7584.payloaddumper.engine.part_manifest.newPartitionInfoOrNull
+import com.rajmani7584.payloaddumper.engine.chromeos_update_engine.UpdateMetadata
+import com.rajmani7584.payloaddumper.engine.chromeos_update_engine.newPartitionInfoOrNull
 import com.rajmani7584.payloaddumper.nativeHelper.PayloadDumper
 import com.rajmani7584.payloaddumper.ui.screens.LogManager
 import kotlinx.coroutines.Dispatchers
@@ -144,6 +144,9 @@ class DataModel(application: Application): AndroidViewModel(application) {
     private val _navEvent = Channel<Unit>(Channel.BUFFERED)
     val navEvent = _navEvent.receiveAsFlow()
 
+    private var _signatures = MutableStateFlow<String>("")
+    val signatures: StateFlow<String> = _signatures
+
     suspend fun initPayload(payloadType: PayloadType) {
         LogManager.log("Opening payload: ${payloadType.getPathString()}")
         withContext(Dispatchers.IO) {
@@ -160,12 +163,13 @@ class DataModel(application: Application): AndroidViewModel(application) {
             }
 
             val partitions = manifest.partitionsList.mapIndexed { index, p ->
+                val downloadSize = p.operationsList.sumOf { it.dataLength }
                 PartitionState(
                     name = if (p.hasPartitionName()) p.partitionName else "N/A",
                     size = p.newPartitionInfoOrNull?.size ?: 0L,
-                    incremental = p.incremental,
+                    incremental = p.hasOldPartitionInfo(),
                     hash = p.newPartitionInfoOrNull?.hash,
-                    downloadSize = if (p.hasDownloadSize()) p.downloadSize else null,
+                    downloadSize = downloadSize,
                     output = null,
                     error = null,
                     id = index
@@ -191,6 +195,8 @@ class DataModel(application: Application): AndroidViewModel(application) {
                 "$_baseOutputDirectory/$timestamp-${name.substring(0, minOf(12, name.length))}"
             _navEvent.send(Unit)
 
+            getSignatures()
+
             LogManager.success("Payload info fetched successfully")
         }
     }
@@ -210,12 +216,12 @@ class DataModel(application: Application): AndroidViewModel(application) {
                     .joinToString("") { b -> "%02x".format(b) }
                 val s = StringBuilder()
                 sig.forEachIndexed { index, ch ->
-                    if (index % 16 == 0) s.append("\n")
+                    if (index % 32 == 0 && index != 0) s.append("\n")
                     if (index % 2 == 0) s.append(" ")
                     s.append(ch)
                 }
 
-                LogManager.log(s.toString())
+                _signatures.value = s.toString()
             }
         }
     }
@@ -310,7 +316,7 @@ sealed class PayloadState {
         val name: String,
         val payloadType: PayloadType,
         val partitions: List<PartitionState>,
-        val manifest: PartManifestOuterClass.PartManifest,
+        val manifest: UpdateMetadata.DeltaArchiveManifest,
         val buffer: ByteBuffer
     ) : PayloadState()
 }

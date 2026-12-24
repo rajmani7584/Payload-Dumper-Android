@@ -2,9 +2,10 @@ package com.rajmani7584.payloaddumper.nativeHelper
 
 import androidx.annotation.Keep
 import com.rajmani7584.payloaddumper.engine.chromeos_update_engine.UpdateMetadata
-import com.rajmani7584.payloaddumper.engine.part_manifest.PartManifestOuterClass
 import com.rajmani7584.payloaddumper.model.BufSize
 import com.rajmani7584.payloaddumper.model.PayloadType
+import okio.ByteString
+import okio.ByteString.Companion.toByteString
 import java.nio.ByteBuffer
 
 @Keep
@@ -13,8 +14,11 @@ object PayloadDumper {
     private external fun initSession(): Int
     private external fun openPayload(pType: Int, path: String, concurrency: Int, bufSize: Int): ByteArray
     private external fun fetchHeader(): String
-    private external fun fetchPartManifest(): ByteArray
+//    private external fun fetchPartManifest(): ByteArray
+//    private external fun hexDecode(bytes: ByteArray): String
+//    private external fun hexEncode(hash: String): ByteArray
     private external fun fetchSignatures(): ByteArray
+    private external fun fetchManifest(): ByteArray
     private external fun bindBuffer(taskCount: Int, address: ByteBuffer): Int
     private external fun dump(id: Int, out: String, verifyHash: Boolean): Int
     private external fun fetchDumpError(id: Int): String
@@ -34,10 +38,10 @@ object PayloadDumper {
         }
     }
 
-    fun open(payloadType: PayloadType, concurrency: Int, bufSize: BufSize): Result<PartManifestOuterClass.PartManifest> {
+    fun open(payloadType: PayloadType, concurrency: Int, bufSize: BufSize): Result<UpdateMetadata.DeltaArchiveManifest> {
         try {
             val b = openPayload(payloadType.getTypeInt(), payloadType.getPathString(), concurrency, bufSize.code * 1024)
-            val manifest = PartManifestOuterClass.PartManifest.parseFrom(b)
+            val manifest = UpdateMetadata.DeltaArchiveManifest.parseFrom(b)
 
             return Result.success(manifest)
         } catch (e: Exception) {
@@ -54,16 +58,45 @@ object PayloadDumper {
         }
     }
 
-    fun getManifest(): Result<PartManifestOuterClass.PartManifest> {
+    fun getManifestFull(): Result<UpdateMetadata.DeltaArchiveManifest> {
         try {
-            val b = fetchPartManifest()
-            val manifest = PartManifestOuterClass.PartManifest.parseFrom(b)
-
-            return Result.success(manifest)
+            val v = fetchManifest()
+            val m = UpdateMetadata.DeltaArchiveManifest.parseFrom(v)
+            return Result.success(m)
         } catch (e: Exception) {
             return Result.failure(e)
         }
     }
+
+//    fun getManifest(): Result<PartManifestOuterClass.PartManifest> {
+//        try {
+//            val b = fetchPartManifest()
+//            val manifest = PartManifestOuterClass.PartManifest.parseFrom(b)
+//
+//            return Result.success(manifest)
+//        } catch (e: Exception) {
+//            return Result.failure(e)
+//        }
+//    }
+
+//    fun hexToHash(bytes: com.google.protobuf.ByteString?): String {
+//        if (bytes == null) return "NA"
+//        try {
+//            val res = hexDecode(bytes.toByteArray())
+//            return res
+//        } catch (e: Exception) {
+//            return "NA"
+//        }
+//    }
+//
+//    fun hashToHex(hash: String): ByteString {
+//        try {
+//            val res = hexEncode(hash)
+//            return res.toByteString()
+//        } catch (e: Exception) {
+//            return ByteString.EMPTY
+//        }
+//    }
 
     fun getSignatures(): Result<UpdateMetadata.Signatures> {
         try {

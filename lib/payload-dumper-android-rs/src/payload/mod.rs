@@ -107,7 +107,7 @@ impl PayloadDumper {
         }
         let manifest_bytes = self.get_manifest_bytes()?;
         let manifest = DeltaArchiveManifest::decode(&manifest_bytes[..])
-            .map_err(|e| AppError::Other(e.to_string()))?;
+            .map_err(|e| AppError::Other("here???".to_string()))?;
         self.manifest = Some(manifest.clone());
         Ok(manifest)
     }

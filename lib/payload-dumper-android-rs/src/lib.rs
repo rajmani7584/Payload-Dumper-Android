@@ -16,20 +16,19 @@ use std::{
 };
 
 use jni::{
-    EnvUnowned, jni_mangle,
-    objects::{JByteBuffer, JClass, JString},
-    sys::{jboolean, jbyteArray, jint, jstring},
+    EnvUnowned, jni_mangle, objects::{JByteArray, JByteBuffer, JClass, JString}, sys::{jboolean, jbyteArray, jint, jstring},
 };
+use prost::Message;
 use sha2::{Digest as _, Sha256};
 use tokio::sync::Semaphore;
 
 use crate::{
-    engine::part_manifest::PartManifest,
-    helper::{
+    engine::{
+        part_manifest::PartManifest,
+    }, helper::{
         constants::{BLOCK_SIZE, status},
         errors::{AppError, AppResult},
-    },
-    payload::{Payload, PayloadDumper},
+    }, payload::{Payload, PayloadDumper},
 };
 
 struct Session {
@@ -101,8 +100,8 @@ pub fn open_payload(
             let payload = Payload::from_type(p_type as u8, &path.to_string())?;
 
             let mut dumper = PayloadDumper::with_buf_size(payload.clone(), buf_size as usize)?;
-            let b = dumper.get_part_manifest_bytes()?;
             let part_manifest = dumper.get_part_manifest()?;
+            let b = dumper.get_manifest_bytes()?;
 
             let runtime = tokio::runtime::Builder::new_multi_thread()
                 .enable_all()
@@ -161,6 +160,35 @@ pub fn fetch_header(mut env_u: EnvUnowned, _class: JClass) -> jstring {
         .map_err(|e| AppError::Other(format!("Rust panicked: {e:?}")))??;
 
         env.new_string(&s)
+    });
+
+    o.resolve::<jni::errors::ThrowRuntimeExAndDefault>()
+        .into_raw()
+}
+
+#[jni_mangle("com.rajmani7584.payloaddumper.nativeHelper.PayloadDumper")]
+pub fn fetch_manifest(mut env_u: EnvUnowned, _class: JClass) -> jbyteArray {
+    let o = env_u.with_env(|env| -> Result<_, _> {
+        let s = panic::catch_unwind(|| -> AppResult<Vec<u8>> {
+            let engine = get_engine()
+                .read()
+                .map_err(|e| AppError::Other(e.to_string()))?;
+
+            let session = engine
+                .as_ref()
+                .ok_or(AppError::Other("Engine not intialized yet".to_string()))?;
+
+            let manifest = session
+                .dumper
+                .lock()
+                .map_err(|e| AppError::Other(e.to_string()))?
+                .get_manifest_bytes()?;
+
+            Ok(manifest)
+        })
+        .map_err(|e| AppError::Other(format!("Rust panicked: {e:?}")))??;
+
+        env.byte_array_from_slice(&s)
     });
 
     o.resolve::<jni::errors::ThrowRuntimeExAndDefault>()
