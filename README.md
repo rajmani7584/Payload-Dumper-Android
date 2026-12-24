@@ -1,7 +1,3 @@
-> **Rewrite Completed**
-
-## Please refer to this: [https://keepandroidopen.org/](https://keepandroidopen.org/)
-
 <div align="center">
 
 # Payload Dumper
@@ -58,6 +54,9 @@
 ### Contributing
 Contributions are welcome!
 Feel free to open an issue or submit a pull request to enhance the project.
+
+### Support
+support this project - [ko-fi.com/rajmani7584](https://ko-fi.com/rajmani7584)
 
 ### License
 This project is licensed under the GPL-3.0 license.
