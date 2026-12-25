@@ -99,26 +99,12 @@ import kotlinx.coroutines.launch
 fun ExtractScreen(payloadState: PayloadState, appNavController: NavHostController, homeNavController: NavHostController) {
 
     val dataViewModel: DataModel = viewModel(LocalActivity.current as MainActivity)
-    val settings by LocalSettings.current.settings.collectAsStateWithLifecycle()
     val cs = rememberCoroutineScope()
     val outputDirectory by dataViewModel.outputDirectory.collectAsState()
     val externalStorage = dataViewModel.externalStorage
 
     val listState = rememberLazyListState()
     val scrollBehavior = TopBarDefaults.enterAlwaysScrollBehavior()
-
-    LaunchedEffect(
-        settings.concurrency,
-        settings.autoDelete,
-        settings.verifyHash,
-        settings.bufferSize
-    ) {
-        dataViewModel.setSettingParam(
-            SettingParam(
-                settings.concurrency, settings.verifyHash, settings.autoDelete, settings.overwrite, settings.bufferSize
-            )
-        )
-    }
 
     Scaffold(topBar = {
         ScreenTopBar(

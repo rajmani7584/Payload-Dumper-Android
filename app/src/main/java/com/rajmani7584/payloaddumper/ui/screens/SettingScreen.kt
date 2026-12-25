@@ -20,16 +20,21 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -41,7 +46,9 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.vectorResource
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
 import androidx.core.net.toUri
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.rajmani7584.payloaddumper.BuildConfig
@@ -50,10 +57,12 @@ import com.rajmani7584.payloaddumper.R
 import com.rajmani7584.payloaddumper.model.BufSize
 import com.rajmani7584.payloaddumper.model.ColorTheme
 import com.rajmani7584.payloaddumper.model.DarkMode
+import com.rajmani7584.payloaddumper.model.NamingTemplate
 import com.rajmani7584.payloaddumper.model.Utils
 import com.rajmani7584.payloaddumper.ui.components.AppTheme
 import com.rajmani7584.payloaddumper.ui.components.LocalColors
 import com.rajmani7584.payloaddumper.ui.components.LocalContentColor
+import com.rajmani7584.payloaddumper.ui.components.components.Button
 import com.rajmani7584.payloaddumper.ui.components.components.Scaffold
 import com.rajmani7584.payloaddumper.ui.components.components.Slider
 import com.rajmani7584.payloaddumper.ui.components.components.Switch
@@ -137,6 +146,82 @@ fun SettingScreen() {
                                 .fillMaxWidth()
                         )
                         Spacer(Modifier.height(12.dp))
+                    }
+                }
+            }
+
+            item {
+                var patternDiag by remember { mutableStateOf(false) }
+                OutlinedCard(
+                    onClick = { patternDiag = true },
+                    shape = shape,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(
+                        Modifier.padding(contentPad)
+                        ) {
+                        Text("Directory Naming", style = AppTheme.typography.h4)
+                        Spacer(Modifier.height(6.dp))
+                        Text(settings.namingPattern, fontFamily = FontFamily.Monospace)
+                        if (patternDiag)
+                        Dialog(onDismissRequest = { patternDiag = false }) {
+                            Column(Modifier
+                                .fillMaxWidth()
+                                .background(
+                                    LocalColors.current.background,
+                                    RoundedCornerShape(12.dp)
+                                )
+                                .padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                                var pattern by remember { mutableStateOf(settings.namingPattern) }
+                                var errors by remember { mutableStateOf(NamingTemplate.validate(pattern)) }
+                                var isValid by remember { mutableStateOf(errors.isEmpty() && pattern.isNotBlank()) }
+
+                                LaunchedEffect(pattern) {
+                                    errors = NamingTemplate.validate(pattern)
+                                    isValid = errors.isEmpty() && pattern.trim().isNotBlank()
+                                }
+
+                                OutlinedTextField(pattern, onValueChange = { pattern = it }, modifier = Modifier.fillMaxWidth())
+                                Column(Modifier.verticalScroll(rememberScrollState())) {
+                                    errors.forEach {
+                                        Text(it, color = LocalColors.current.error)
+                                    }
+                                    Text("Supported Patterns:")
+                                    val patterns = listOf(
+                                        "%name:{INT}%" to "Payload name (INT define max length)",
+                                        "%ext%" to "//TODO()",
+                                        "%fullname%" to "Payload full name",
+                                        "%date:{FORMAT}%" to "current date",
+                                        "%time:{FORMAT}%" to "current time",
+                                        "%datetime:{FORMAT}%" to "date + time",
+                                        "%year%" to "",
+                                        "%month%" to "",
+                                        "%day%" to "",
+                                        "%hour%" to "",
+                                        "%minute%" to "",
+                                        "%second%" to "",
+                                        "%timestamp%" to ""
+                                    )
+                                    Text(
+                                        patterns.joinToString(separator = "\n") { "${it.first} - ${it.second}" },
+                                        fontFamily = FontFamily.Monospace
+                                    )
+                                    Text("FORMAT: datetime formatter (e.g. yyyy-MM-dd HH:mm:ss)")
+                                }
+                                Row {
+                                    Spacer(Modifier.weight(1f))
+                                    Button (text = "Cancel", onClick = {
+                                        patternDiag = false
+                                    })
+                                    Spacer(Modifier.width(16.dp))
+                                    Button(text = "Save", enabled = isValid, onClick = {
+                                        if (!isValid) return@Button
+                                        cs.launch { model.setNamingPattern(pattern) }
+                                        patternDiag = false
+                                    })
+                                }
+                            }
+                        }
                     }
                 }
             }

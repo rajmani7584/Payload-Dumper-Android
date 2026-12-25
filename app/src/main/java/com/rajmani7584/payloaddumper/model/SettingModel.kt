@@ -64,4 +64,9 @@ class SettingModel(private val repo: SettingsRepo) : ViewModel() {
             repo.updateAndSave { it.copy(bufferSize = BufSize.fromCode(value)) }
         }
     }
+    suspend fun setNamingPattern(value: String) {
+        withContext(Dispatchers.IO) {
+            repo.updateAndSave { it.copy(namingPattern = value) }
+        }
+    }
 }

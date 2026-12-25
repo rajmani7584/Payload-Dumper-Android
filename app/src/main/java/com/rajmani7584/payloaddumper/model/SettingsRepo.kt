@@ -6,6 +6,7 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -32,6 +33,7 @@ class SettingsRepo(context: Context) {
                 overwrite   = pref[Keys.OVERWRITE_KEY]   ?: defaults.overwrite,
                 verifyHash   = pref[Keys.VERIFY_HASH_KEY]   ?: defaults.verifyHash,
                 bufferSize   = BufSize.fromCode(pref[Keys.BUF_SIZE_KEY]   ?: defaults.bufferSize.code),
+                namingPattern = pref[Keys.NAMING_PATTERN_KEY] ?: defaults.namingPattern
             )
         }
     }
@@ -47,6 +49,7 @@ class SettingsRepo(context: Context) {
             pref[Keys.AUTO_DELETE_KEY]   = new.autoDelete
             pref[Keys.OVERWRITE_KEY]     = new.overwrite
             pref[Keys.BUF_SIZE_KEY]      = new.bufferSize.code
+            pref[Keys.NAMING_PATTERN_KEY] = new.namingPattern
         }
         return new
     }
@@ -59,21 +62,24 @@ class SettingsRepo(context: Context) {
         val OVERWRITE_KEY   = booleanPreferencesKey("overwrite")
         val VERIFY_HASH_KEY   = booleanPreferencesKey("verify_hash")
         val BUF_SIZE_KEY      = intPreferencesKey("buffer_size")
+        val NAMING_PATTERN_KEY = stringPreferencesKey("naming_pattern")
     }
 }
 
 object SettingsState {
+    val default = SettingParam()
     data class Snapshot(
-        val concurrency:  Int        = SettingParam().concurrency,
+        val concurrency:  Int        = default.concurrency,
         val darkTheme:    DarkMode   = DarkMode.LIGHT,
         val colorTheme:   ColorTheme = ColorTheme.APP,
-        val autoDelete:   Boolean    = SettingParam().autoDelete,
-        val overwrite:    Boolean    = SettingParam().overwrite,
-        val verifyHash:   Boolean    = SettingParam().verifyHash,
-        val bufferSize:   BufSize    = BufSize.BUF_256KB
+        val autoDelete:   Boolean    = default.autoDelete,
+        val overwrite:    Boolean    = default.overwrite,
+        val verifyHash:   Boolean    = default.verifyHash,
+        val bufferSize:   BufSize    = default.bufSize,
+        val namingPattern: String    = default.namingPattern
     )
 }
-data class SettingParam(val concurrency: Int = minOf(4, Runtime.getRuntime().availableProcessors()), val verifyHash: Boolean = true, val autoDelete: Boolean = true, val overwrite: Boolean = true, val bufSize: BufSize = BufSize.BUF_256KB)
+data class SettingParam(val concurrency: Int = minOf(4, Runtime.getRuntime().availableProcessors()), val verifyHash: Boolean = true, val autoDelete: Boolean = true, val overwrite: Boolean = true, val bufSize: BufSize = BufSize.BUF_256KB, val namingPattern: String = "%datetime:yyyyMMdd-HHmmss%-%name:16%")
 object SettingDeps {
     private lateinit var settingsRepo: SettingsRepo
 

@@ -26,9 +26,6 @@ import kotlinx.coroutines.withContext
 import java.io.File
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
 
 class DataModel(application: Application): AndroidViewModel(application) {
     val externalStorage: String = Environment.getExternalStorageDirectory().absolutePath
@@ -190,9 +187,7 @@ class DataModel(application: Application): AndroidViewModel(application) {
                 manifest,
                 buffer
             )
-            val timestamp = SimpleDateFormat("yyyyMMdd-HHmmss", Locale.getDefault()).format(Date())
-            _outputDirectory.value =
-                "$_baseOutputDirectory/$timestamp-${name.substring(0, minOf(12, name.length))}"
+            if (!setupOutputDirectory()) return@withContext
             _navEvent.send(Unit)
 
             getSignatures()
@@ -205,6 +200,24 @@ class DataModel(application: Application): AndroidViewModel(application) {
         viewModelScope.launch(Dispatchers.IO) {
             initPayload(payloadType)
         }
+    }
+
+    fun setupOutputDirectory(): Boolean {
+        if (payload.value !is PayloadState.Ready) return false
+        val name = (payload.value as PayloadState.Ready).name
+
+        val namingContext = NamingContext(name, "")
+        val directoryNameRes = NamingTemplate.generate(settingParam.namingPattern, namingContext)
+        LogManager.log(settingParam.namingPattern)
+        LogManager.log(directoryNameRes.toString())
+        if (!directoryNameRes.isValid || directoryNameRes.errors.isNotEmpty()) {
+            _payload.value = PayloadState.Error("Invalid name pattern in Setting > Directory Naming: ${directoryNameRes.errors.joinToString { "\n" }}")
+            return false
+        }
+        _outputDirectory.value =
+            "$_baseOutputDirectory/${directoryNameRes.name}"
+
+        return true
     }
 
     suspend fun getSignatures() {
