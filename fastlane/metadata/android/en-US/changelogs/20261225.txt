@@ -1,0 +1,5 @@
+Implemented Analyzer Page
+Configurable Directory Naming via RegExp
+Added Searchbar in file explorer
+Added sorting option in explorer
++ Some extra languages

@@ -26,6 +26,8 @@
   <img src="./fastlane/metadata/android/en-US/images/phoneScreenshots/screenshot_3.png" width="250px" alt="Screenshot 3"/>
   <img src="./fastlane/metadata/android/en-US/images/phoneScreenshots/screenshot_4.png" width="250px" alt="Screenshot 4"/>
   <img src="./fastlane/metadata/android/en-US/images/phoneScreenshots/screenshot_5.png" width="250px" alt="Screenshot 5"/>
+  <img src="./fastlane/metadata/android/en-US/images/phoneScreenshots/screenshot_6.png" width="250px" alt="Screenshot 6"/>
+  <img src="./fastlane/metadata/android/en-US/images/phoneScreenshots/screenshot_7.png" width="250px" alt="Screenshot 7"/>
 </p>
 
 ## Features

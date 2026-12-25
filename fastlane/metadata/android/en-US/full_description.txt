@@ -1,7 +1,6 @@
-<h2>This release needs fresh installation</h2>
-
 <p><b>Payload dumper</b> extracts boot.img and other partition images (boot, vendor_boot, etc.) from a payload.bin or ota.zip directly on your Android device.</p>
 
+- Analyze OTA info on the go
 - real-time extraction progress
 - hash verification for extracted images
 - extract directly from OTA zip files

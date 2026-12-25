@@ -208,8 +208,6 @@ class DataModel(application: Application): AndroidViewModel(application) {
 
         val namingContext = NamingContext(name, "")
         val directoryNameRes = NamingTemplate.generate(settingParam.namingPattern, namingContext)
-        LogManager.log(settingParam.namingPattern)
-        LogManager.log(directoryNameRes.toString())
         if (!directoryNameRes.isValid || directoryNameRes.errors.isNotEmpty()) {
             _payload.value = PayloadState.Error("Invalid name pattern in Setting > Directory Naming: ${directoryNameRes.errors.joinToString { "\n" }}")
             return false
